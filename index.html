@@ -1,0 +1,2058 @@
+<!--
+  ============================================================
+  UNLOCK MY HEART — A Romantic Apology Website
+  ============================================================
+  
+  STRUCTURE:
+  1. Landing Screen (Locked State)
+     - Full-screen dark gradient (navy → purple)
+     - Floating particles (JS Canvas)
+     - Lock icon with title & subtitle
+     - Password input + submit button
+  
+  2. Main Content (Unlocked State)
+     - Warm gradient background (rose → peach)
+     - Love letter card (glassmorphism)
+     - "5 Reasons You Matter" (staggered reveal)
+     - "Date Surprise" envelope (click to reveal)
+  
+  ANIMATIONS:
+     - CSS keyframes: lock-unlock, shake, fade, envelope-open
+     - IntersectionObserver: staggered list reveal
+     - JS: floating particle system
+  
+  FONTS: Playfair Display + Lora (Google Fonts)
+  ============================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unlock My Heart</title>
+    <meta name="description" content="A personal, heartfelt apology — just for you." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"
+        rel="stylesheet" />
+
+    <style>
+        /* ====================== RESET & BASE ====================== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: 'Lora', Georgia, serif;
+            color: #f0e6ef;
+            overflow: hidden;
+            /* Disabled until unlock */
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body.unlocked {
+            overflow-y: auto;
+        }
+
+        /* ====================== PARTICLES CANVAS ====================== */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ====================== LANDING SCREEN ====================== */
+        .landing-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d0b2b 0%, #1a1040 30%, #2d1b69 60%, #4a2080 100%);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .landing-screen.hidden {
+            opacity: 0;
+            transform: scale(1.05);
+            pointer-events: none;
+        }
+
+        /* ---- Lock Icon ---- */
+        .lock-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .lock-icon {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.6s ease;
+        }
+
+        .lock-body {
+            width: 52px;
+            height: 42px;
+            background: linear-gradient(135deg, #c9a0dc, #e8b4f8);
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(200, 160, 220, 0.3);
+            transition: box-shadow 0.4s ease, background 0.4s ease;
+        }
+
+        .lock-keyhole {
+            width: 10px;
+            height: 10px;
+            background: #1a1040;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .lock-keyhole::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 10px;
+            background: #1a1040;
+            border-radius: 0 0 3px 3px;
+        }
+
+        .lock-shackle {
+            width: 32px;
+            height: 24px;
+            border: 5px solid #c9a0dc;
+            border-bottom: none;
+            border-radius: 20px 20px 0 0;
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: transform 0.5s ease, border-color 0.4s ease;
+            transform-origin: right bottom;
+        }
+
+        /* Lock glow pulse */
+        .lock-container::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(200, 160, 248, 0.15) 0%, transparent 70%);
+            animation: lockPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes lockPulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        /* Unlock animation */
+        .lock-icon.unlocking .lock-shackle {
+            transform: translateX(-50%) rotate(-30deg);
+            border-color: #7dffa0;
+        }
+
+        .lock-icon.unlocking .lock-body {
+            background: linear-gradient(135deg, #7dffa0, #a0ffc0);
+            box-shadow: 0 0 40px rgba(125, 255, 160, 0.5), 0 0 80px rgba(125, 255, 160, 0.2);
+        }
+
+        /* Glow burst on unlock */
+        .glow-burst {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(125, 255, 160, 0.8);
+            pointer-events: none;
+            animation: glowBurst 0.8s ease-out forwards;
+        }
+
+        @keyframes glowBurst {
+            0% {
+                width: 10px;
+                height: 10px;
+                opacity: 1;
+            }
+
+            100% {
+                width: 300px;
+                height: 300px;
+                opacity: 0;
+            }
+        }
+
+        /* ---- Title & Subtitle ---- */
+        .landing-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #e8b4f8, #f5d5ff, #c9a0dc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .landing-subtitle {
+            font-family: 'Lora', Georgia, serif;
+            font-size: clamp(0.85rem, 2vw, 1.1rem);
+            font-style: italic;
+            color: rgba(240, 230, 239, 0.6);
+            text-align: center;
+            margin-bottom: 2.5rem;
+            max-width: 340px;
+        }
+
+        /* ---- Password Input ---- */
+        .password-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            width: 100%;
+            max-width: 320px;
+            padding: 0 1rem;
+        }
+
+        .password-input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-input-wrapper label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 14px 20px;
+            font-family: 'Lora', Georgia, serif;
+            font-size: 1rem;
+            color: #f0e6ef;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(200, 160, 220, 0.25);
+            border-radius: 50px;
+            outline: none;
+            text-align: center;
+            letter-spacing: 1px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        .password-input::placeholder {
+            color: rgba(240, 230, 239, 0.35);
+            font-style: italic;
+        }
+
+        .password-input:focus {
+            border-color: rgba(200, 160, 248, 0.6);
+            box-shadow: 0 0 20px rgba(200, 160, 248, 0.15), 0 0 40px rgba(200, 160, 248, 0.05);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Error states */
+        .password-input.error {
+            border-color: rgba(255, 100, 120, 0.6);
+            box-shadow: 0 0 20px rgba(255, 100, 120, 0.15);
+            animation: shakeInput 0.5s ease;
+        }
+
+        @keyframes shakeInput {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            15% {
+                transform: translateX(-8px);
+            }
+
+            30% {
+                transform: translateX(8px);
+            }
+
+            45% {
+                transform: translateX(-6px);
+            }
+
+            60% {
+                transform: translateX(6px);
+            }
+
+            75% {
+                transform: translateX(-3px);
+            }
+
+            90% {
+                transform: translateX(3px);
+            }
+        }
+
+        .error-message {
+            font-size: 0.85rem;
+            color: rgba(255, 140, 160, 0.9);
+            font-style: italic;
+            min-height: 1.2em;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .error-message.visible {
+            opacity: 1;
+        }
+
+        .unlock-btn {
+            padding: 12px 48px;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #1a1040;
+            background: linear-gradient(135deg, #e8b4f8, #c9a0dc);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.3s ease, background 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .unlock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(200, 160, 248, 0.3);
+        }
+
+        .unlock-btn:active {
+            transform: translateY(0);
+        }
+
+        .unlock-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s ease, height 0.4s ease;
+        }
+
+        .unlock-btn:hover::after {
+            width: 200px;
+            height: 200px;
+        }
+
+        /* ====================== MAIN CONTENT ====================== */
+        .main-content {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a0a2e 0%, #2d1248 20%, #3d1a5c 45%, #4a1e6a 65%, #2a1040 100%);
+            opacity: 0;
+            transition: opacity 1s ease 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .main-content.visible {
+            opacity: 1;
+        }
+
+        /* ---- Section Shared ---- */
+        .content-section {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 4rem 1.5rem;
+        }
+
+        .section-divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            margin: 0 auto 3rem;
+        }
+
+        /* ---- Love Letter ---- */
+        .letter-section {
+            padding-top: 5rem;
+        }
+
+        .letter-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: clamp(2rem, 5vw, 3rem);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .letter-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .letter-greeting {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(1.5rem, 3.5vw, 2rem);
+            font-weight: 600;
+            font-style: italic;
+            color: #fff;
+            margin-bottom: 1.5rem;
+        }
+
+        .letter-body p {
+            font-size: clamp(0.95rem, 2vw, 1.05rem);
+            line-height: 1.85;
+            color: rgba(255, 255, 255, 0.88);
+            margin-bottom: 1.2rem;
+        }
+
+        .letter-sign-off {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.2rem;
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.95);
+            margin-top: 2rem;
+            text-align: right;
+        }
+
+        /* ---- Reasons Section (Parallax + Envelope Cards) ---- */
+        .reasons-parallax-wrapper {
+            position: relative;
+            overflow: hidden;
+            padding: 6rem 0;
+        }
+
+        /* Parallax background layer — moves slower than scroll for depth */
+        .parallax-bg {
+            position: absolute;
+            inset: -40% 0;
+            background:
+                radial-gradient(ellipse at 20% 30%, rgba(255, 180, 200, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(200, 160, 248, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(255, 220, 180, 0.08) 0%, transparent 60%);
+            will-change: transform;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Floating hearts in parallax layer */
+        .parallax-heart {
+            position: absolute;
+            font-size: 1.5rem;
+            opacity: 0.08;
+            animation: floatHeart 12s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .parallax-heart:nth-child(2) {
+            left: 15%;
+            top: 20%;
+            animation-delay: -2s;
+            font-size: 2rem;
+        }
+
+        .parallax-heart:nth-child(3) {
+            left: 75%;
+            top: 15%;
+            animation-delay: -4s;
+            font-size: 1.2rem;
+        }
+
+        .parallax-heart:nth-child(4) {
+            left: 40%;
+            top: 60%;
+            animation-delay: -6s;
+            font-size: 1.8rem;
+        }
+
+        .parallax-heart:nth-child(5) {
+            left: 85%;
+            top: 55%;
+            animation-delay: -8s;
+            font-size: 1.4rem;
+        }
+
+        .parallax-heart:nth-child(6) {
+            left: 10%;
+            top: 75%;
+            animation-delay: -10s;
+            font-size: 2.2rem;
+        }
+
+        .parallax-heart:nth-child(7) {
+            left: 60%;
+            top: 80%;
+            animation-delay: -3s;
+            font-size: 1rem;
+        }
+
+        @keyframes floatHeart {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            25% {
+                transform: translateY(-20px) rotate(5deg);
+            }
+
+            50% {
+                transform: translateY(-8px) rotate(-3deg);
+            }
+
+            75% {
+                transform: translateY(-25px) rotate(4deg);
+            }
+        }
+
+        .reasons-section {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .reasons-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+
+        .reasons-subtitle {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.55);
+            font-style: italic;
+            margin-bottom: 3rem;
+        }
+
+        /* ---- Envelope Cards Grid ---- */
+        .reasons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 2rem;
+            list-style: none;
+            max-width: 820px;
+            margin: 0 auto;
+        }
+
+        /* Each reason envelope */
+        .reason-envelope {
+            perspective: 1000px;
+            height: 280px;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .reason-envelope.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* The 3D flip container */
+        .reason-envelope-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .reason-envelope.opened .reason-envelope-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* ---- Front: Envelope ---- */
+        .reason-env-front {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+
+        .reason-envelope:hover .reason-env-front {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Envelope body styling */
+        .env-body {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(145deg, #f5d5a0, #e8c078);
+            border-radius: 16px;
+        }
+
+        /* Bottom triangular fold */
+        .env-body::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55%;
+            background: linear-gradient(145deg, #e8c078, #ddb060);
+            clip-path: polygon(0 100%, 50% 25%, 100% 100%);
+        }
+
+        /* Top triangular flap */
+        .env-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 55%;
+            background: linear-gradient(180deg, #fae0b0, #e8c078);
+            clip-path: polygon(0 0, 50% 65%, 100% 0);
+            z-index: 2;
+        }
+
+        /* Wax seal with number */
+        .env-seal {
+            position: relative;
+            z-index: 3;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #e06070, #b83050);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                0 3px 12px rgba(0, 0, 0, 0.3),
+                inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            margin-top: 1rem;
+        }
+
+        .env-seal-number {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .env-tap-hint {
+            position: relative;
+            z-index: 3;
+            margin-top: 0.8rem;
+            font-family: 'Lora', Georgia, serif;
+            font-size: 0.75rem;
+            font-style: italic;
+            color: rgba(80, 50, 30, 0.5);
+            letter-spacing: 0.5px;
+        }
+
+        /* ---- Back: Reason Card ---- */
+        .reason-env-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            transform: rotateY(180deg);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.8rem 1.5rem;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .reason-back-number {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.08));
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            margin-bottom: 0.8rem;
+        }
+
+        .reason-back-text {
+            font-family: 'Lora', Georgia, serif;
+            font-size: clamp(0.85rem, 1.8vw, 0.95rem);
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .reason-back-heart {
+            margin-top: 0.8rem;
+            font-size: 1.2rem;
+            opacity: 0.6;
+        }
+
+        /* ---- Responsive Adjustments ---- */
+        @media (max-width: 600px) {
+            .reasons-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 1.2rem;
+            }
+
+            .reason-envelope {
+                height: 250px;
+            }
+
+            .env-seal {
+                width: 42px;
+                height: 42px;
+            }
+
+            .env-seal-number {
+                font-size: 0.95rem;
+            }
+
+            .reason-back-text {
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .reasons-grid {
+                grid-template-columns: 1fr;
+                max-width: 280px;
+            }
+        }
+
+        /* ---- Date Surprise ---- */
+        .surprise-section {
+            text-align: center;
+            padding-bottom: 6rem;
+        }
+
+        .surprise-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+
+        .surprise-subtitle {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+            margin-bottom: 2.5rem;
+        }
+
+        /* Envelope */
+        .envelope-container {
+            position: relative;
+            width: 200px;
+            height: 140px;
+            margin: 0 auto 2rem;
+            cursor: pointer;
+            perspective: 800px;
+            transition: transform 0.3s ease;
+        }
+
+        .envelope-container:hover {
+            transform: scale(1.05);
+        }
+
+        .envelope-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f5d5a0, #e8c078);
+            border-radius: 8px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .envelope-body::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(135deg, #e8c078, #ddb060);
+            clip-path: polygon(0 100%, 50% 30%, 100% 100%);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(180deg, #f5d5a0, #e8c078);
+            clip-path: polygon(0 0, 50% 70%, 100% 0);
+            transform-origin: top center;
+            transition: transform 0.6s ease;
+            z-index: 2;
+        }
+
+        .envelope-container.opened .envelope-flap {
+            transform: rotateX(180deg);
+        }
+
+        .envelope-heart {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            z-index: 1;
+            opacity: 0.6;
+        }
+
+        /* Surprise message */
+        .surprise-message {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 2.5rem;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s;
+            pointer-events: none;
+        }
+
+        .surprise-message.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .surprise-message-text {
+            font-family: 'Lora', Georgia, serif;
+            font-size: clamp(0.92rem, 2vw, 1.05rem);
+            font-style: italic;
+            line-height: 1.85;
+            color: rgba(255, 255, 255, 0.92);
+            text-align: left;
+        }
+
+        .surprise-message-text+.surprise-message-text {
+            margin-top: 1.2rem;
+        }
+
+        .surprise-emoji {
+            font-size: 2rem;
+            display: block;
+            margin-top: 1rem;
+        }
+
+        /* ---- Footer ---- */
+        .footer {
+            text-align: center;
+            padding: 2rem 1rem 3rem;
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 0.8rem;
+            font-style: italic;
+        }
+
+        .footer .heart-beat {
+            display: inline-block;
+            animation: heartbeat 1.2s ease-in-out infinite;
+            font-size: 1rem;
+        }
+
+        @keyframes heartbeat {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            14% {
+                transform: scale(1.15);
+            }
+
+            28% {
+                transform: scale(1);
+            }
+
+            42% {
+                transform: scale(1.15);
+            }
+
+            56% {
+                transform: scale(1);
+            }
+        }
+
+        /* ====================== ANIMATION ENHANCEMENTS ====================== */
+
+        /* 1. Breathing background gradient */
+        .main-content.visible {
+            animation: breatheGradient 12s ease-in-out infinite;
+        }
+
+        @keyframes breatheGradient {
+
+            0%,
+            100% {
+                filter: hue-rotate(0deg) brightness(1);
+            }
+
+            33% {
+                filter: hue-rotate(8deg) brightness(1.05);
+            }
+
+            66% {
+                filter: hue-rotate(-5deg) brightness(0.97);
+            }
+        }
+
+        /* 2. Pulsing glow on wax seals */
+        .env-seal {
+            animation: sealPulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes sealPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 0 0 rgba(224, 96, 112, 0);
+            }
+
+            50% {
+                box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 0 18px rgba(224, 96, 112, 0.5);
+            }
+        }
+
+        .reason-envelope.opened .env-seal {
+            animation: none;
+        }
+
+        /* 3. Scroll-triggered section fade-ins */
+        .content-section,
+        .reasons-parallax-wrapper {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+
+        .content-section.section-visible,
+        .reasons-parallax-wrapper.section-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* The letter section starts visible after unlock */
+        .letter-section {
+            transition-delay: 0.3s;
+        }
+
+        /* 4. Typewriter cursor */
+        .typewriter-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background: rgba(255, 255, 255, 0.8);
+            margin-left: 2px;
+            vertical-align: text-bottom;
+            animation: cursorBlink 0.7s step-end infinite;
+        }
+
+        @keyframes cursorBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* 5. Sparkle trail */
+        .sparkle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 220, 180, 0.9), rgba(200, 160, 248, 0.6));
+            animation: sparkleFade 0.8s ease-out forwards;
+        }
+
+        @keyframes sparkleFade {
+            0% {
+                transform: scale(1) translate(0, 0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(0) translate(var(--dx, 10px), var(--dy, -15px));
+                opacity: 0;
+            }
+        }
+
+        /* 6. Letter card 3D tilt */
+        .letter-card {
+            transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+        }
+
+        /* 7. Text highlight glow on emotional phrases */
+        .glow-word {
+            display: inline;
+            transition: text-shadow 0.6s ease, color 0.6s ease;
+        }
+
+        .glow-word.glowing {
+            color: #fff;
+            text-shadow: 0 0 8px rgba(232, 180, 248, 0.6), 0 0 20px rgba(232, 180, 248, 0.3);
+        }
+
+        /* 8. Falling petals canvas */
+        #petals-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+
+        #petals-canvas.active {
+            opacity: 1;
+        }
+
+        /* 9. Confetti burst */
+        .confetti-piece {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9998;
+            width: 8px;
+            height: 8px;
+            animation: confettiFall 2s ease-out forwards;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translate(0, 0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--cx), var(--cy)) rotate(var(--cr)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* ====================== RESPONSIVE ====================== */
+        @media (max-width: 480px) {
+            .lock-body {
+                width: 44px;
+                height: 36px;
+            }
+
+            .lock-shackle {
+                width: 26px;
+                height: 20px;
+                border-width: 4px;
+                top: -15px;
+            }
+
+            .lock-keyhole {
+                width: 8px;
+                height: 8px;
+            }
+
+            .lock-keyhole::after {
+                width: 4px;
+                height: 8px;
+                top: 6px;
+            }
+
+            .letter-card {
+                border-radius: 14px;
+            }
+
+            .envelope-container {
+                width: 160px;
+                height: 112px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ==================== PARTICLE CANVAS ==================== -->
+    <canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+    <!-- ==================== LANDING SCREEN ==================== -->
+    <section class="landing-screen" id="landing-screen" aria-label="Lock Screen">
+        <div class="lock-container">
+            <div class="lock-icon" id="lock-icon">
+                <div class="lock-shackle"></div>
+                <div class="lock-body">
+                    <div class="lock-keyhole"></div>
+                </div>
+            </div>
+        </div>
+
+        <h1 class="landing-title">Unlock My Heart</h1>
+        <p class="landing-subtitle">Hint: The nickname only you call me.</p>
+
+        <form class="password-group" id="password-form" autocomplete="off">
+            <div class="password-input-wrapper">
+                <label for="password-input">Enter the secret password</label>
+                <input type="text" id="password-input" class="password-input" placeholder="Type it here…"
+                    aria-describedby="error-msg" spellcheck="false" autocomplete="off" />
+            </div>
+            <p class="error-message" id="error-msg" role="alert" aria-live="polite"></p>
+            <button type="submit" class="unlock-btn">Unlock</button>
+        </form>
+    </section>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content" id="main-content">
+        <!-- Falling petals canvas (sits behind content) -->
+        <canvas id="petals-canvas" aria-hidden="true"></canvas>
+
+        <!-- ---- Love Letter ---- -->
+        <section class="content-section letter-section" aria-label="Love Letter">
+            <div class="letter-card">
+                <p class="letter-greeting">My Dearest Love,</p>
+                <div class="letter-body">
+                    <p>
+                        I know words can't undo the hurt, and I'm not writing this to make excuses.
+                        I'm writing because you deserve to hear the truth.I messed up, and I'm sorry.
+                        Not the kind of sorry that fades by tomorrow, but the kind that keeps me up
+                        thinking about how I could've been better for you.
+                    </p>
+                    <p>
+                        You came into my life like a quiet storm, beautiful and overwhelming.
+                        And somewhere along the way, I got careless with the most precious thing
+                        I've ever held. You. Your trust. Your softness. The way you look at me
+                        like I'm someone worth believing in, I never want to lose that.
+                    </p>
+                    <p>
+                        I'm not asking you to forget. I'm asking you to let me prove that
+                        I can do better. Because loving you isn't just something I feel,
+                        it's something I choose, every single day. And I choose you.
+                        I will always choose you.
+                    </p>
+                    <p>
+                        This page exists because some apologies deserve more than a text.
+                        You deserve the effort. You deserve the gesture. You deserve everything
+                        I have and more.
+                    </p>
+                </div>
+                <p class="letter-sign-off">Forever yours, with all my heart ♥</p>
+            </div>
+        </section>
+
+        <!-- ---- 5 Reasons (Envelope Cards + Parallax) ---- -->
+        <div class="reasons-parallax-wrapper" id="reasons-parallax">
+            <!-- Parallax background with floating hearts -->
+            <div class="parallax-bg" id="parallax-bg">
+                <span class="parallax-heart">♥</span>
+                <span class="parallax-heart">♥</span>
+                <span class="parallax-heart">♥</span>
+                <span class="parallax-heart">♥</span>
+                <span class="parallax-heart">♥</span>
+                <span class="parallax-heart">♥</span>
+            </div>
+
+            <section class="reasons-section" aria-label="Reasons You Matter">
+                <div class="section-divider"></div>
+                <h2 class="reasons-title">5 Reasons You Matter To Me</h2>
+                <p class="reasons-subtitle">Tap each envelope to reveal what's inside…</p>
+
+                <div class="reasons-grid" id="reasons-grid">
+                    <!-- Envelope 1 -->
+                    <div class="reason-envelope" role="button" tabindex="0" aria-label="Open reason 1">
+                        <div class="reason-envelope-inner">
+                            <div class="reason-env-front">
+                                <div class="env-body"></div>
+                                <div class="env-flap"></div>
+                                <div class="env-seal"><span class="env-seal-number">1</span></div>
+                                <span class="env-tap-hint">tap to open</span>
+                            </div>
+                            <div class="reason-env-back">
+                                <span class="reason-back-number">01</span>
+                                <p class="reason-back-text">
+                                    Your laugh, the real one, not the polite one, makes the whole world
+                                    feel lighter. I'd do anything to hear it every day.
+                                </p>
+                                <span class="reason-back-heart">♥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Envelope 2 -->
+                    <div class="reason-envelope" role="button" tabindex="0" aria-label="Open reason 2">
+                        <div class="reason-envelope-inner">
+                            <div class="reason-env-front">
+                                <div class="env-body"></div>
+                                <div class="env-flap"></div>
+                                <div class="env-seal"><span class="env-seal-number">2</span></div>
+                                <span class="env-tap-hint">tap to open</span>
+                            </div>
+                            <div class="reason-env-back">
+                                <span class="reason-back-number">02</span>
+                                <p class="reason-back-text">
+                                    You remember the small things, my likes, dislikes,
+                                    the stories I told once and forgot. You make me feel seen in ways
+                                    nobody else ever has.
+                                </p>
+                                <span class="reason-back-heart">♥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Envelope 3 -->
+                    <div class="reason-envelope" role="button" tabindex="0" aria-label="Open reason 3">
+                        <div class="reason-envelope-inner">
+                            <div class="reason-env-front">
+                                <div class="env-body"></div>
+                                <div class="env-flap"></div>
+                                <div class="env-seal"><span class="env-seal-number">3</span></div>
+                                <span class="env-tap-hint">tap to open</span>
+                            </div>
+                            <div class="reason-env-back">
+                                <span class="reason-back-number">03</span>
+                                <p class="reason-back-text">
+                                    You're the only person who can calm my chaos just by being there.
+                                    Your presence is my peace, and I took that for granted. Never again.
+                                </p>
+                                <span class="reason-back-heart">♥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Envelope 4 -->
+                    <div class="reason-envelope" role="button" tabindex="0" aria-label="Open reason 4">
+                        <div class="reason-envelope-inner">
+                            <div class="reason-env-front">
+                                <div class="env-body"></div>
+                                <div class="env-flap"></div>
+                                <div class="env-seal"><span class="env-seal-number">4</span></div>
+                                <span class="env-tap-hint">tap to open</span>
+                            </div>
+                            <div class="reason-env-back">
+                                <span class="reason-back-number">04</span>
+                                <p class="reason-back-text">
+                                    You challenge me to be honest with you, and with myself.
+                                    You don't let me hide behind walls, and that kind of courage in love is rare and
+                                    beautiful.
+                                </p>
+                                <span class="reason-back-heart">♥</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Envelope 5 -->
+                    <div class="reason-envelope" role="button" tabindex="0" aria-label="Open reason 5">
+                        <div class="reason-envelope-inner">
+                            <div class="reason-env-front">
+                                <div class="env-body"></div>
+                                <div class="env-flap"></div>
+                                <div class="env-seal"><span class="env-seal-number">5</span></div>
+                                <span class="env-tap-hint">tap to open</span>
+                            </div>
+                            <div class="reason-env-back">
+                                <span class="reason-back-number">05</span>
+                                <p class="reason-back-text">
+                                    Because the future I imagine, every version of it has you in it.
+                                    You're not just a part of my life. You are the life I want.
+                                </p>
+                                <span class="reason-back-heart">♥</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ---- A Promise For You ---- -->
+        <section class="content-section surprise-section" aria-label="A Promise For You">
+            <div class="section-divider"></div>
+            <h2 class="surprise-title">A Promise For You</h2>
+            <p class="surprise-subtitle">Tap the envelope to read my promise…</p>
+
+            <div class="envelope-container" id="envelope" role="button" tabindex="0" aria-label="Open promise envelope">
+                <div class="envelope-flap"></div>
+                <div class="envelope-body">
+                    <span class="envelope-heart">�</span>
+                </div>
+            </div>
+
+            <div class="surprise-message" id="surprise-message">
+                <p class="surprise-message-text">
+                    This isn't a ring. It's a promise. And it isn't quiet, it's loud.
+                    It's my heart saying, without hesitation, that I am yours.
+                    It's a promise that even when things aren't perfect, even when we argue,
+                    even when we're frustrated or at our worst, I will still choose to fight
+                    for you instead of walking away. People say love is hard, but loving you
+                    has been the easiest and most natural thing I've ever done. It doesn't
+                    feel forced or complicated, it feels right. Loving you feels as
+                    instinctive as breathing.
+                </p>
+                <p class="surprise-message-text">
+                    You are the person I would stand for, even when the odds aren't in my
+                    favor, even when it would be easier to give up. Loving you has made me
+                    better. It has taught me patience, dedication, and a depth of feeling I
+                    didn't know I was capable of. You've changed the way I see commitment
+                    and what it means to truly care for someone.
+                </p>
+                <p class="surprise-message-text">
+                    You are my girl, and you belong to me,and when i say this its not just about possession
+                    it's about responsibility. It's my responsibility to make you feel valued,
+                    protected, and chosen. One of the things I'm most proud of in my life
+                    is that you love me. Nothing makes me happier than loving you. So this
+                    circle, this promise, is my commitment that I will keep fighting for us,
+                    keep growing for us, and keep loving you for as long as I breathe. Hence i am sorry for all
+                    the hurt i caused. I am sorry and forgive me this time as you are the only one for me, you the only
+                    person i can run upto and be myself and the thing i am scared of most is losing you.
+                    Please forgive me and i promise it wont happen again.
+                </p>
+                <span class="surprise-emoji">💍♥️</span>
+            </div>
+        </section>
+
+        <!-- ---- Footer ---- -->
+        <footer class="footer">
+            <p>Made with a <span class="heart-beat">♥</span> that only beats for you</p>
+        </footer>
+    </main>
+
+    <script>
+        /* ===========================================================
+         * UNLOCK MY HEART — JavaScript Logic
+         * ===========================================================
+         * 
+         * 1. CORRECT_PASSWORD: The secret password to unlock
+         * 2. Particle system: Floating glowing dots on landing screen
+         * 3. Password validation: Shake on error, unlock on match
+         * 4. IntersectionObserver: Staggered reveal of reason items
+         * 5. Envelope interaction: Click to open and reveal surprise
+         * =========================================================== */
+
+        // ===================== CONFIGURATION =====================
+        const CORRECT_PASSWORD = "almond";
+
+        // ===================== DOM REFERENCES =====================
+        const landingScreen = document.getElementById('landing-screen');
+        const mainContent = document.getElementById('main-content');
+        const passwordForm = document.getElementById('password-form');
+        const passwordInput = document.getElementById('password-input');
+        const errorMsg = document.getElementById('error-msg');
+        const lockIcon = document.getElementById('lock-icon');
+        const envelope = document.getElementById('envelope');
+        const surpriseMessage = document.getElementById('surprise-message');
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // ===================== PARTICLE SYSTEM =====================
+        /** 
+         * Creates a subtle floating particle effect on the lock screen.
+         * Each particle has random position, size, speed, and opacity.
+         * Uses requestAnimationFrame for smooth 60fps rendering.
+         */
+        let particles = [];
+        let animationFrameId = null;
+        const PARTICLE_COUNT = 50;
+
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createParticle() {
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2.5 + 0.5,
+                speedX: (Math.random() - 0.5) * 0.4,
+                speedY: (Math.random() - 0.5) * 0.3 - 0.15, // Slight upward drift
+                opacity: Math.random() * 0.4 + 0.1,
+                pulse: Math.random() * Math.PI * 2, // Phase offset for pulsing
+            };
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                particles.push(createParticle());
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (const p of particles) {
+                // Update position
+                p.x += p.speedX;
+                p.y += p.speedY;
+                p.pulse += 0.015;
+
+                // Wrap around screen edges
+                if (p.x < -10) p.x = canvas.width + 10;
+                if (p.x > canvas.width + 10) p.x = -10;
+                if (p.y < -10) p.y = canvas.height + 10;
+                if (p.y > canvas.height + 10) p.y = -10;
+
+                // Pulsing opacity effect
+                const currentOpacity = p.opacity + Math.sin(p.pulse) * 0.1;
+
+                // Draw glow
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 4);
+                gradient.addColorStop(0, `rgba(200, 170, 255, ${currentOpacity})`);
+                gradient.addColorStop(1, 'rgba(200, 170, 255, 0)');
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius * 4, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                // Draw core
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(230, 200, 255, ${currentOpacity + 0.1})`;
+                ctx.fill();
+            }
+
+            animationFrameId = requestAnimationFrame(drawParticles);
+        }
+
+        // Initialize and start particles
+        initCanvas();
+        initParticles();
+        drawParticles();
+
+        // Handle window resize for responsive canvas
+        window.addEventListener('resize', () => {
+            initCanvas();
+        });
+
+        // ===================== PASSWORD LOGIC =====================
+        /**
+         * Handles form submission:
+         * - If password matches CORRECT_PASSWORD → trigger unlock sequence
+         * - If incorrect → shake input, show red glow, display error
+         */
+        passwordForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const entered = passwordInput.value;
+
+            if (entered === CORRECT_PASSWORD) {
+                handleUnlock();
+            } else {
+                handleWrongPassword();
+            }
+        });
+
+        /**
+         * Triggers the unlock animation sequence:
+         * 1. Lock icon rotates shackle open + green glow
+         * 2. Glow burst effect
+         * 3. Landing screen fades out
+         * 4. Main content fades in
+         * 5. Scrolling is enabled
+         * 6. Particle animation stops
+         */
+        function handleUnlock() {
+            // Clear any error state
+            passwordInput.classList.remove('error');
+            errorMsg.classList.remove('visible');
+            errorMsg.textContent = '';
+
+            // Step 1: Unlock animation on lock icon
+            lockIcon.classList.add('unlocking');
+
+            // Step 2: Create glow burst
+            const burst = document.createElement('div');
+            burst.classList.add('glow-burst');
+            lockIcon.parentElement.appendChild(burst);
+
+            // Step 3: After brief delay, transition screens
+            setTimeout(() => {
+                landingScreen.classList.add('hidden');
+                mainContent.classList.add('visible');
+                document.body.classList.add('unlocked');
+
+                // Stop particle animation to save resources
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+                canvas.style.opacity = '0';
+                canvas.style.transition = 'opacity 0.8s ease';
+            }, 1000);
+
+            // Step 4: Initialize all animations and observers
+            setTimeout(() => {
+                initReasonObserver();
+                initReasonEnvelopes();
+                initParallax();
+                initSectionFadeIn();
+                initSparkleTrail();
+                initLetterTilt();
+                initTypewriter();
+                initPetals();
+                initTextGlow();
+            }, 1500);
+        }
+
+        /**
+         * Shows shake + red glow error state on wrong password.
+         * Clears the error state after the animation completes.
+         */
+        function handleWrongPassword() {
+            // Remove existing error class to re-trigger animation
+            passwordInput.classList.remove('error');
+
+            // Force reflow to restart the animation
+            void passwordInput.offsetWidth;
+
+            passwordInput.classList.add('error');
+            errorMsg.textContent = 'Only you know this.';
+            errorMsg.classList.add('visible');
+
+            // Clear error state after animation
+            setTimeout(() => {
+                passwordInput.classList.remove('error');
+            }, 600);
+        }
+
+        // ===================== INTERSECTION OBSERVER =====================
+        /**
+         * Uses IntersectionObserver to reveal reason envelope cards
+         * one by one with a staggered 300ms delay for a cinematic effect.
+         */
+        function initReasonObserver() {
+            const envelopes = document.querySelectorAll('.reason-envelope');
+
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            const index = Array.from(envelopes).indexOf(entry.target);
+                            const delay = index * 300;
+
+                            setTimeout(() => {
+                                entry.target.classList.add('revealed');
+                            }, delay);
+
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                },
+                {
+                    threshold: 0.15,
+                    rootMargin: '0px 0px -50px 0px',
+                }
+            );
+
+            envelopes.forEach((item) => observer.observe(item));
+        }
+
+        // ===================== REASON ENVELOPE CARDS =====================
+        /**
+         * Each reason envelope flips open on click/tap to reveal
+         * the reason text on the back. Toggles the 'opened' class
+         * which triggers a CSS 3D rotateY(180deg) transition.
+         */
+        function initReasonEnvelopes() {
+            const envelopes = document.querySelectorAll('.reason-envelope');
+
+            envelopes.forEach((env) => {
+                const toggleEnvelope = () => {
+                    env.classList.toggle('opened');
+                };
+
+                env.addEventListener('click', toggleEnvelope);
+
+                // Keyboard accessibility
+                env.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleEnvelope();
+                    }
+                });
+            });
+        }
+
+        // Initialize envelope cards after unlock transition
+        // (called inside handleUnlock's setTimeout)
+
+        // ===================== PARALLAX SCROLL EFFECT =====================
+        /**
+         * Moves the parallax background layer at a fraction of the
+         * scroll speed, creating a depth/layered feel. Uses
+         * requestAnimationFrame for smooth 60fps updates.
+         */
+        const PARALLAX_SPEED = 0.35; // Background moves at 35% of scroll speed
+        let parallaxTicking = false;
+
+        function updateParallax() {
+            const parallaxBg = document.getElementById('parallax-bg');
+            const wrapper = document.getElementById('reasons-parallax');
+            if (!parallaxBg || !wrapper) return;
+
+            const rect = wrapper.getBoundingClientRect();
+            const windowHeight = window.innerHeight;
+
+            // Only compute when section is in or near viewport
+            if (rect.bottom < -200 || rect.top > windowHeight + 200) return;
+
+            // Calculate how far through the section the user has scrolled
+            const scrollProgress = (windowHeight - rect.top) / (windowHeight + rect.height);
+            const offset = (scrollProgress - 0.5) * rect.height * PARALLAX_SPEED;
+
+            parallaxBg.style.transform = `translateY(${offset}px)`;
+        }
+
+        function onScrollParallax() {
+            if (!parallaxTicking) {
+                parallaxTicking = true;
+                requestAnimationFrame(() => {
+                    updateParallax();
+                    parallaxTicking = false;
+                });
+            }
+        }
+
+        // Attach parallax scroll listener after unlock
+        function initParallax() {
+            window.addEventListener('scroll', onScrollParallax, { passive: true });
+            updateParallax(); // Initial position
+        }
+
+        // ===================== DATE SURPRISE ENVELOPE =====================
+        /**
+         * Handles the date surprise envelope click:
+         * - Opens the envelope flap with CSS animation
+         * - Reveals the surprise message below
+         */
+        let isDateEnvelopeOpened = false;
+
+        function openDateEnvelope() {
+            if (isDateEnvelopeOpened) return;
+            isDateEnvelopeOpened = true;
+
+            envelope.classList.add('opened');
+            surpriseMessage.classList.add('visible');
+
+            // Confetti burst!
+            createConfettiBurst(envelope);
+        }
+
+        envelope.addEventListener('click', openDateEnvelope);
+
+        // Keyboard accessibility — open on Enter or Space
+        envelope.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDateEnvelope();
+            }
+        });
+
+        // ===================== ANIMATION: SECTION FADE-INS =====================
+        function initSectionFadeIn() {
+            const sections = document.querySelectorAll('.content-section, .reasons-parallax-wrapper');
+
+            const sectionObserver = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('section-visible');
+                            sectionObserver.unobserve(entry.target);
+                        }
+                    });
+                },
+                { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+            );
+
+            sections.forEach((s) => sectionObserver.observe(s));
+        }
+
+        // ===================== ANIMATION: TYPEWRITER =====================
+        let typewriterDone = false; // Flag for other animations to wait on
+
+        function initTypewriter() {
+            const letterBody = document.querySelector('.letter-body');
+            if (!letterBody) return;
+
+            const paragraphs = letterBody.querySelectorAll('p');
+            const allText = [];
+
+            paragraphs.forEach((p) => {
+                allText.push({ el: p, text: p.textContent.trim() });
+                p.textContent = '';
+                p.style.minHeight = '1.5em';
+            });
+
+            // Add cursor to first paragraph
+            const cursor = document.createElement('span');
+            cursor.className = 'typewriter-cursor';
+
+            let paraIndex = 0;
+            let charIndex = 0;
+            const CHAR_DELAY = 28;
+
+            function typeChar() {
+                if (paraIndex >= allText.length) {
+                    // Done — remove cursor after short delay
+                    setTimeout(() => {
+                        cursor.remove();
+                        typewriterDone = true;
+                    }, 1500);
+                    return;
+                }
+
+                const current = allText[paraIndex];
+
+                if (charIndex === 0) {
+                    current.el.textContent = '';
+                    current.el.appendChild(cursor);
+                }
+
+                if (charIndex < current.text.length) {
+                    current.el.insertBefore(
+                        document.createTextNode(current.text[charIndex]),
+                        cursor
+                    );
+                    charIndex++;
+                    setTimeout(typeChar, CHAR_DELAY);
+                } else {
+                    cursor.remove();
+                    paraIndex++;
+                    charIndex = 0;
+                    setTimeout(typeChar, 400);
+                }
+            }
+
+            // Start after a short reveal delay
+            setTimeout(typeChar, 800);
+        }
+
+        // ===================== ANIMATION: FALLING PETALS =====================
+        function initPetals() {
+            const petalsCanvas = document.getElementById('petals-canvas');
+            if (!petalsCanvas) return;
+
+            const pCtx = petalsCanvas.getContext('2d');
+            const petals = [];
+            const PETAL_COUNT = 30;
+
+            function resizePetals() {
+                petalsCanvas.width = window.innerWidth;
+                petalsCanvas.height = window.innerHeight;
+            }
+
+            resizePetals();
+            window.addEventListener('resize', resizePetals);
+
+            function createPetal() {
+                return {
+                    x: Math.random() * petalsCanvas.width,
+                    y: -20 - Math.random() * 100,
+                    size: Math.random() * 10 + 5,
+                    speedY: Math.random() * 1.2 + 0.4,
+                    speedX: (Math.random() - 0.5) * 0.8,
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 2,
+                    opacity: Math.random() * 0.5 + 0.2,
+                    type: Math.random() > 0.5 ? 'heart' : 'petal',
+                };
+            }
+
+            for (let i = 0; i < PETAL_COUNT; i++) {
+                const p = createPetal();
+                p.y = Math.random() * petalsCanvas.height;
+                petals.push(p);
+            }
+
+            function drawHeart(cx, cy, size, rotation, opacity) {
+                pCtx.save();
+                pCtx.translate(cx, cy);
+                pCtx.rotate((rotation * Math.PI) / 180);
+                pCtx.globalAlpha = opacity;
+                pCtx.fillStyle = 'rgba(232, 140, 160, 0.8)';
+                pCtx.beginPath();
+                const s = size / 10;
+                pCtx.moveTo(0, -s * 3);
+                pCtx.bezierCurveTo(s * 5, -s * 8, s * 10, -s * 2, 0, s * 5);
+                pCtx.moveTo(0, -s * 3);
+                pCtx.bezierCurveTo(-s * 5, -s * 8, -s * 10, -s * 2, 0, s * 5);
+                pCtx.fill();
+                pCtx.restore();
+            }
+
+            function drawPetal(cx, cy, size, rotation, opacity) {
+                pCtx.save();
+                pCtx.translate(cx, cy);
+                pCtx.rotate((rotation * Math.PI) / 180);
+                pCtx.globalAlpha = opacity;
+                pCtx.fillStyle = 'rgba(200, 160, 220, 0.7)';
+                pCtx.beginPath();
+                pCtx.ellipse(0, 0, size / 2, size / 4, 0, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.restore();
+            }
+
+            function animatePetals() {
+                pCtx.clearRect(0, 0, petalsCanvas.width, petalsCanvas.height);
+
+                for (const p of petals) {
+                    p.y += p.speedY;
+                    p.x += p.speedX + Math.sin(p.y / 80) * 0.3;
+                    p.rotation += p.rotSpeed;
+
+                    if (p.y > petalsCanvas.height + 30) {
+                        p.y = -20;
+                        p.x = Math.random() * petalsCanvas.width;
+                    }
+
+                    if (p.type === 'heart') {
+                        drawHeart(p.x, p.y, p.size, p.rotation, p.opacity);
+                    } else {
+                        drawPetal(p.x, p.y, p.size, p.rotation, p.opacity);
+                    }
+                }
+
+                requestAnimationFrame(animatePetals);
+            }
+
+            petalsCanvas.classList.add('active');
+            animatePetals();
+        }
+
+        // ===================== ANIMATION: CONFETTI BURST =====================
+        function createConfettiBurst(targetEl) {
+            const rect = targetEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const CONFETTI_COUNT = 40;
+            const COLORS = ['#e8b4f8', '#f0a0b0', '#ffd700', '#ff6b8a', '#c9a0dc', '#ff9a9e', '#a0d0f0'];
+
+            for (let i = 0; i < CONFETTI_COUNT; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+
+                const angle = (Math.PI * 2 * i) / CONFETTI_COUNT + (Math.random() - 0.5) * 0.5;
+                const distance = 100 + Math.random() * 200;
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance - 50;
+                const rotation = Math.random() * 720 - 360;
+
+                piece.style.cssText = `
+                    left: ${cx}px;
+                    top: ${cy}px;
+                    --cx: ${dx}px;
+                    --cy: ${dy}px;
+                    --cr: ${rotation}deg;
+                    background: ${COLORS[i % COLORS.length]};
+                    border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+                    width: ${6 + Math.random() * 6}px;
+                    height: ${6 + Math.random() * 6}px;
+                    animation-duration: ${1.5 + Math.random() * 1}s;
+                `;
+
+                document.body.appendChild(piece);
+                piece.addEventListener('animationend', () => piece.remove());
+            }
+        }
+
+        // ===================== ANIMATION: SPARKLE CURSOR TRAIL =====================
+        function initSparkleTrail() {
+            let sparkleThrottle = 0;
+
+            document.addEventListener('mousemove', (e) => {
+                const now = Date.now();
+                if (now - sparkleThrottle < 60) return;
+                sparkleThrottle = now;
+
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+
+                const dx = (Math.random() - 0.5) * 30;
+                const dy = -(Math.random() * 25 + 5);
+                sparkle.style.cssText = `
+                    left: ${e.clientX - 3}px;
+                    top: ${e.clientY - 3}px;
+                    --dx: ${dx}px;
+                    --dy: ${dy}px;
+                `;
+
+                document.body.appendChild(sparkle);
+                sparkle.addEventListener('animationend', () => sparkle.remove());
+            });
+        }
+
+        // ===================== ANIMATION: LETTER CARD 3D TILT =====================
+        function initLetterTilt() {
+            const card = document.querySelector('.letter-card');
+            if (!card) return;
+
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const xPercent = (e.clientX - rect.left) / rect.width - 0.5;
+                const yPercent = (e.clientY - rect.top) / rect.height - 0.5;
+
+                const tiltX = yPercent * -6;
+                const tiltY = xPercent * 6;
+
+                card.style.transform = `perspective(800px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+                card.style.boxShadow = `
+                    ${-xPercent * 20}px ${-yPercent * 20}px 60px rgba(0, 0, 0, 0.3),
+                    ${xPercent * 10}px ${yPercent * 10}px 30px rgba(232, 180, 248, 0.1)
+                `;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(800px) rotateX(0) rotateY(0)';
+                card.style.boxShadow = '0 20px 60px rgba(0, 0, 0, 0.3)';
+            });
+        }
+
+        // ===================== ANIMATION: TEXT HIGHLIGHT GLOW =====================
+        function initTextGlow() {
+            const letterBody = document.querySelector('.letter-body');
+            if (!letterBody) return;
+
+            // Key emotional phrases to highlight
+            const glowPhrases = [
+                'I choose you',
+                'I will always choose you',
+                'you deserve',
+                'loving you',
+                'Your trust',
+                'Your softness',
+                'I messed up',
+            ];
+
+            // Wait for typewriter to actually finish, then wrap phrases
+            function applyGlow() {
+                if (!typewriterDone) {
+                    setTimeout(applyGlow, 500);
+                    return;
+                }
+
+                const paragraphs = letterBody.querySelectorAll('p');
+
+                paragraphs.forEach((p) => {
+                    let html = p.innerHTML;
+                    glowPhrases.forEach((phrase) => {
+                        const regex = new RegExp(`(${phrase})`, 'gi');
+                        html = html.replace(regex, '<span class="glow-word">$1</span>');
+                    });
+                    p.innerHTML = html;
+                });
+
+                // Observe glow words for scroll-triggered highlight
+                const glowWords = document.querySelectorAll('.glow-word');
+                const glowObserver = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('glowing');
+                                // Remove glow after a few seconds for a shimmer effect
+                                setTimeout(() => {
+                                    entry.target.classList.remove('glowing');
+                                    // Re-add on next scroll
+                                }, 3000);
+                            }
+                        });
+                    },
+                    { threshold: 0.5 }
+                );
+
+                glowWords.forEach((w) => glowObserver.observe(w));
+            }
+
+            applyGlow();
+        }
+    </script>
+</body>
+
+</html>
